@@ -1,4 +1,4 @@
-
+USE HRM_DB
 --DECLARE @LuongCoBan DECIMAL(15,2)
 --DECLARE @PhuCap     DECIMAL(15,2)
 --DECLARE @Thuong     DECIMAL(15,2)
@@ -83,13 +83,53 @@
 --Tuoi
 --LuongCoBan
 --XepLoaiLuong
-DECLARE @MaNV CHAR(6)
-DECLARE @HoTen NVARCHAR(100)
-DECLARE @NgaySinh DATE 
-DECLARE @Tuoi INT 
-DECLARE @KetQua DECIMAL(4,2)
-DECLARE @XepLoai NVARCHAR(30)
 
-SELECT @MaNV = nv.MaNV , @HoTen = nv.HoTen , @NgaySinh = nv.NgaySinh , @Tuoi = DATEDIFF(YEAR , NgaySinh ,GETDATE() )  FROM NHANVIEN nv 
-JOIN NHANVIEN_DAOTAO nvdt 
-ON nv.KetQua  = nvdt.KetQua 
+
+SELECT nv.MaNV , nv.HoTen , nv.NgaySinh , DATEDIFF(YEAR , NgaySinh ,GETDATE() ) AS NgaySinh , nv.LuongCoBan,
+CASE 
+	When LuongCoBan < 10000000 Then N'Thấp'
+	When LuongCoBan >= 10000000 And LuongCoBan < 15000000 Then N'Trung bình'
+	When LuongCoBan >= 15000000 And LuongCoBan < 20000000 Then N'Khá'
+	When LuongCoBan >= 20000000 Then N'Cao'
+	END AS XepLoaiNhanVien
+FROM NHANVIEN nv 
+
+-- cau 6 : 
+--MaNV
+--HoTen
+--TenKhoa
+--KetQua
+--XepLoai
+
+SELECT nv.MaNV , nv.HoTen , kdt.TenKhoa , nvdt.KetQua ,
+CASE 
+	WHEN KetQua < 5 THEN N'Không đạt'
+	WHEN KetQua >= 5 and KetQua < 6.5 Then N'Trung bình'
+	WHEN KetQua >=6.5 and KetQua < 8 Then N'Khá'
+	WHEN KetQua >= 8 and KetQua < 9 Then N'Giỏi'
+	When KetQua >= 9 Then N'Xuất sắc'
+	End 
+	AS XepLoai 
+FROM NHANVIEN nv 
+JOIN NHANVIEN_DAOTAO nvdt
+ON nv.MaNV = nvdt.MaNV 
+JOIN KHOADAOTAO kdt 
+ON nvdt.MaKhoa = kdt.MaKhoa ;
+UPDATE NHANVIEN_DAOTAO 
+SET XepLoai = CASE 
+	WHEN KetQua < 5 THEN N'Không đạt'
+	WHEN KetQua >= 5 and KetQua < 6.5 Then N'Trung bình'
+	WHEN KetQua >=6.5 and KetQua < 8 Then N'Khá'
+	WHEN KetQua >= 8 and KetQua < 9 Then N'Giỏi'
+	When KetQua >= 9 Then N'Xuất sắc'
+End ;
+--SELECT MaNV, MaKhoa, KetQua, XepLoai FROM NHANVIEN_DAOTAO;
+-- cau 7 
+DECLARE @LanTang DECIMAL(15,2)
+DECLARE @LuongTrungBinh DECIMAL(15,2)
+DECLARE @LuongCaoNhat DECIMAL(15,2)
+BEGIN TRAN 
+	SELECT AVG(LuongCoBan) AS LuongTB, Max(LuongCoBan) AS LuongMax FROM NHANVIEN
+	WHILE 
+	BEGIN 
+ROLLBACK TRAN 
