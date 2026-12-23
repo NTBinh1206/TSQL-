@@ -85,7 +85,7 @@ USE HRM_DB
 --XepLoaiLuong
 
 
-SELECT nv.MaNV , nv.HoTen , nv.NgaySinh , DATEDIFF(YEAR , NgaySinh ,GETDATE() ) AS NgaySinh , nv.LuongCoBan,
+SELECT nv.MaNV , nv.HoTen , nv.NgaySinh , DATEDIFF(YEAR , NgaySinh ,GETDATE() ) AS Tuoi , nv.LuongCoBan,
 CASE 
 	When LuongCoBan < 10000000 Then N'Thấp'
 	When LuongCoBan >= 10000000 And LuongCoBan < 15000000 Then N'Trung bình'
@@ -125,11 +125,54 @@ SET XepLoai = CASE
 End ;
 --SELECT MaNV, MaKhoa, KetQua, XepLoai FROM NHANVIEN_DAOTAO;
 -- cau 7 
-DECLARE @LanTang DECIMAL(15,2)
+DECLARE @LanTang INT = 0 
 DECLARE @LuongTrungBinh DECIMAL(15,2)
 DECLARE @LuongCaoNhat DECIMAL(15,2)
 BEGIN TRAN 
-	SELECT AVG(LuongCoBan) AS LuongTB, Max(LuongCoBan) AS LuongMax FROM NHANVIEN
-	WHILE 
+	SELECT  @LuongTrungBinh = AVG(LuongCoBan) , @LuongCaoNhat = Max(LuongCoBan)  FROM NHANVIEN 
+	WHILE @LuongTrungBinh < 18000000
 	BEGIN 
+		UPDATE NHANVIEN 
+		Set LuongCoBan = LuongCoBan * 1.05 
+		Set @LanTang = @LanTang +1;
+		SELECT @LuongTrungBinh = AVG(LuongCoBan) , @LuongCaoNhat = Max(LuongCoBan) FROM NHANVIEN 
+		Print N'Lần tăng:' + Cast(@LanTang AS NVARCHAR(20)) + char(10) + N'Lương trung bình:' + Cast(@LuongTrungBinh AS NVARCHAR(20)) + char(10) + N'Lương cao nhất:' + Cast(@LuongCaoNhat AS NVARCHAR(20))
+		IF @LuongCaoNhat > 40000000 
+			Break;
+	END 
 ROLLBACK TRAN 
+-- cau 8 
+BEGIN TRAN;
+IF NOT EXISTS (
+	SELECT 1 FROM NHANVIEN
+	WHERE MaNV = 'NV0001'
+)
+BEGIN 
+ROLLBACK TRAN ;
+	Print N'Nhân viên không tồn tại';
+END
+ELSE IF NOT EXISTS
+(
+	SELECT 1 FROM PHONGBAN 
+	WHERE MaPB = 'PB004'
+)
+BEGIN 
+	ROLLBACK TRAN;
+	PRINT N'Không tìm thấy phòng ban'
+END
+ELSE 
+BEGIN
+	UPDATE NHANVIEN 
+	Set MaPB = 'PB004'
+	WHERE MaNV = 'NV0001';
+	IF @@ROWCOUNT = 1 
+	BEGIN
+		COMMIT TRAN ;
+		Print N'Chuyển phòng thành công';
+	END 
+	ELSE 
+	BEGIN
+		ROLLBACK TRAN 
+		PRINT N'Chuyển phòng không thành công - Transaction đã RollBack'
+	END 
+END 
