@@ -176,3 +176,79 @@ BEGIN
 		PRINT N'Chuyển phòng không thành công - Transaction đã RollBack'
 	END 
 END 
+-- cau 9: 
+DECLARE @Loi INT , @SoDong INT ;
+BEGIN TRAN ;
+	INSERT INTO NHANVIEN (MaNV ,HoTen , NgaySinh , GioiTinh , MaPB , MaCV , LuongCoBan , NgayVaoLam)
+	VALUES ('NV0009' , N'Nguyễn Minh Long' , '1999-05-20' , N'Nam' , 'PB001' , 'CV001' , '11000000' , GETDATE() );
+	SELECT
+	@Loi = @@ERROR,
+	@SoDong = @@ROWCOUNT ;
+	IF @Loi <> 0 OR @SoDong != 1  
+	BEGIN
+	ROLLBACK TRAN;
+	PRINT N'Đã xảy ra lỗi , không thể thêm nhân viên'
+	END 
+	ELSE 
+	BEGIN
+		INSERT HOPDONGLAODONG (MaHD , MaNV ,LoaiHD , HeSoLuong , NgayBatDau)
+		VALUES ('HD00009' , 'NV0009' , N'3 năm' , 1.4 , GETDATE())
+		SELECT
+		@Loi = @@ERROR ,
+		@SoDong = @@ROWCOUNT ;
+		IF @Loi <> 0  OR @SoDong != 1 
+		BEGIN
+			ROLLBACK TRAN;
+			PRINT N'Đã xảy ra lỗi , không thể thêm hợp đồng'
+		END 
+		ELSE 
+		BEGIN
+			COMMIT TRAN;
+			PRINT N'Đã thêm thành công'
+		END
+END 
+GO
+SELECT * FROM NHANVIEN WHERE MaNV = 'NV0009';
+SELECT * FROM HOPDONGLAODONG WHERE MaNV = 'NV0009';
+-- cau 10 
+DECLARE @SoNhanVien INT 
+DECLARE @TongLuong DECIMAL(18,2), @LuongTB DECIMAL(15,2);
+DECLARE @MaNV CHAR(6), @HoTen NVARCHAR(100), @Luong DECIMAL(15,2);
+DECLARE @XepLoai NVARCHAR(20)
+DECLARE @MaPB CHAR(5), @TenPB NVARCHAR(150);
+DECLARE curPB CURSOR LOCAL FOR 
+	SELECT MaPB , TenPB  FROM PHONGBAN ORDER BY MaPB 
+OPEN curPB ;
+FETCH NEXT FROM curPB INTO @MaPB , @TenPB ;
+WHILE @@FETCH_STATUS = 0 
+BEGIN 
+	SELECT @SoNhanVien = COUNT(*), @TongLuong = SUM(LuongCoBan), @LuongTB = AVG(LuongCoBan)
+	FROM NHANVIEN WHERE MaPB = @MaPB;
+	PRINT '====================================='
+	PRINT N'Phòng:' + @TenPB + char(10) + N'Số nhân viên:' + CAST(@SoNhanVien AS NVARCHAR(20)) + char(10) + N'Tổng lương:' + Cast(ISNULL(@TongLuong ,0) AS NVARCHAR(20))  + char(10) + 
+	N'Lương trung bình:' + Cast(ISNULL (@LuongTB,0) AS NVARCHAR(20)) 
+PRINT N'Danh sách:'
+DECLARE curNV CURSOR LOCAL FOR
+    SELECT MaNV, HoTen, LuongCoBan FROM NHANVIEN
+    WHERE MaPB = @MaPB ORDER BY MaNV;
+OPEN curNV;
+FETCH NEXT FROM curNV INTO @MaNV, @HoTen, @Luong;
+
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    SET @XepLoai = CASE
+    WHEN @Luong < 10000000 THEN N'Thấp'
+    WHEN @Luong >= 10000000 and @Luong < 15000000  THEN N'Trung bình'   -- bạn điền điều kiện
+    WHEN @Luong >= 15000000 and @Luong < 20000000  THEN N'Khá'          -- bạn điền điều kiện
+    ELSE N'Cao'
+END;
+PRINT @MaNV + N' - ' + @HoTen + N' - ' + @XepLoai;
+    FETCH NEXT FROM curNV INTO @MaNV, @HoTen, @Luong;
+END
+CLOSE curNV;
+DEALLOCATE curNV;
+PRINT N'==========================';
+FETCH NEXT FROM curPB INTO @MaPB, @TenPB;
+END
+CLOSE curPB;
+DEALLOCATE curPB;
